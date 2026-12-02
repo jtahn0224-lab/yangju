@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#14532d" />
+  <meta name="theme-color" content="#0f3a24" />
   <title>양주중학교 교문지도</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="./css/style.css?v=20261202-3" />
+  <link rel="stylesheet" href="./css/style.css?v=20261202-4" />
 </head>
 <body>
   <!-- 교사 접속(PIN) 게이트 화면 -->
@@ -126,6 +126,9 @@
         <span>현재 <strong>로컬 체험 모드</strong>입니다. 여러 기기 실시간 연동을 위해 <code>js/firebase-config.js</code>에 Firebase 설정을 입력하세요.</span>
         <button type="button" id="demo-guide-btn" class="btn btn-xs btn-outline-light">연동 방법</button>
       </div>
+
+      <!-- 크리스마스 리본 구분선 -->
+      <div class="holiday-ribbon" aria-hidden="true"></div>
 
       <!-- 날짜 바 & 지도 순번 & 실시간 요약 카운터 -->
       <div class="summary-strip">
@@ -732,6 +735,6 @@
 
   <!-- SheetJS (엑셀 .xlsx/.xls 파싱용, 실패해도 CSV는 내장 파서로 동작) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
-  <script type="module" src="./js/app.js?v=20261202-2"></script>
+  <script type="module" src="./js/app.js?v=20261202-4"></script>
 </body>
 </html>

@@ -840,6 +840,9 @@ function applyThemeFromLogoSrc(src) {
 }
 
 function applySchoolLogoUI(logoSrc) {
+  // 겨울 · 크리스마스 테마(A안) 색감이 유지되도록 인라인 동적 테마 덮어쓰기 초기화
+  resetDynamicTheme();
+
   const showLogo = (src) => {
     if (el.loginLogoImg) {
       el.loginLogoImg.src = src;
@@ -855,7 +858,6 @@ function applySchoolLogoUI(logoSrc) {
       el.settingLogoPreview.hidden = false;
     }
     if (el.settingLogoEmpty) el.settingLogoEmpty.hidden = true;
-    applyThemeFromLogoSrc(src);
   };
 
   const hideLogo = () => {
@@ -864,7 +866,6 @@ function applySchoolLogoUI(logoSrc) {
     if (el.headerLogoImg) el.headerLogoImg.hidden = true;
     if (el.settingLogoPreview) el.settingLogoPreview.hidden = true;
     if (el.settingLogoEmpty) el.settingLogoEmpty.hidden = false;
-    resetDynamicTheme();
   };
 
   if (logoSrc) {
