@@ -1182,6 +1182,7 @@ select:focus {
 .action-btn.late-btn {
   border-color: var(--danger-border);
   color: var(--danger);
+  background: #fff5f5;
 }
 
 .action-btn.late-btn.active,
@@ -1191,12 +1192,26 @@ select:focus {
   color: #ffffff;
 }
 
+.action-btn.uniform-btn {
+  border-color: #93c5fd;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.action-btn.uniform-btn.active,
+.action-btn.uniform-btn:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
 .action-btn.guide-btn {
   border-color: var(--warning-border);
   color: var(--warning);
   background: #fffbeb;
 }
 
+.action-btn.guide-btn.active,
 .action-btn.guide-btn:hover {
   background: var(--warning);
   border-color: var(--warning);

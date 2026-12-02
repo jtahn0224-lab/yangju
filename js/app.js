@@ -1010,7 +1010,7 @@ function renderGateTab() {
       .map((stu) => {
         const att = attendance[stu.id];
         const recs = studentRecs.get(stu.id) || [];
-        const isLate = Boolean(att?.late || att?.status === "late");
+        const { isLate, hasUniform, hasOtherGuidance } = getStudentGateState(stu.id, att, recs);
         const isPresent = Boolean(att);
         const guidanceTags = recs.flatMap((r) => r.items || []);
 
@@ -1018,9 +1018,9 @@ function renderGateTab() {
 
         const statusPills = [];
         if (isLate) {
-          statusPills.push(`<span class="pill-mini pill-late">지각 ${escapeHtml(att.time || "")}</span>`);
+          statusPills.push(`<span class="pill-mini pill-late">지각 ${escapeHtml(att?.time || "")}</span>`);
         } else if (isPresent) {
-          statusPills.push(`<span class="pill-mini pill-present">등교 ${escapeHtml(att.time || "")}</span>`);
+          statusPills.push(`<span class="pill-mini pill-present">등교 ${escapeHtml(att?.time || "")}</span>`);
         } else {
           statusPills.push(`<span>미등교</span>`);
         }
@@ -1040,14 +1040,14 @@ function renderGateTab() {
               <div class="student-meta">${statusPills.join("")}</div>
             </div>
             <div class="quick-actions">
-              <button type="button" class="action-btn present-btn ${isPresent && !isLate ? "active" : ""}" data-action="present" data-id="${escapeHtml(stu.id)}">
-                ${isPresent && !isLate ? "등교됨" : "등교"}
+              <button type="button" class="action-btn late-btn ${isLate ? "active" : ""}" data-action="late" data-id="${escapeHtml(stu.id)}" aria-pressed="${isLate}" title="${isLate ? "한 번 더 누르면 지각 취소" : "지각 체크"}">
+                ${isLate ? "지각 ✓" : "지각"}
               </button>
-              <button type="button" class="action-btn late-btn ${isLate ? "active" : ""}" data-action="late" data-id="${escapeHtml(stu.id)}">
-                지각
+              <button type="button" class="action-btn uniform-btn ${hasUniform ? "active" : ""}" data-action="uniform" data-id="${escapeHtml(stu.id)}" aria-pressed="${hasUniform}" title="${hasUniform ? "한 번 더 누르면 교복 취소" : "교복 체크"}">
+                ${hasUniform ? "교복 ✓" : "교복"}
               </button>
-              <button type="button" class="action-btn guide-btn" data-action="guide" data-id="${escapeHtml(stu.id)}">
-                지도
+              <button type="button" class="action-btn guide-btn ${hasOtherGuidance ? "active" : ""}" data-action="guide" data-id="${escapeHtml(stu.id)}" aria-pressed="${hasOtherGuidance}" title="${hasOtherGuidance ? "한 번 더 누르면 지도(기타) 취소" : "지도(기타) 체크"}">
+                ${hasOtherGuidance ? "지도(기타) ✓" : "지도(기타)"}
               </button>
             </div>
           </li>
@@ -1183,7 +1183,7 @@ function renderAttendanceTab() {
             <button type="button" class="action-btn present-btn ${isPresent && !isLate ? "active" : ""}" data-action="present" data-id="${escapeHtml(s.id)}">
               ${isPresent ? "출석취소" : "등교체크"}
             </button>
-            <button type="button" class="action-btn guide-btn" data-action="guide" data-id="${escapeHtml(s.id)}">
+            <button type="button" class="action-btn guide-btn" data-action="guide-modal" data-id="${escapeHtml(s.id)}">
               지각·지도
             </button>
           </div>
@@ -1485,8 +1485,73 @@ function renderAll() {
 }
 
 /* ============================================================
-   교문지도 핵심 액션 (출석 / 지각 / 생활규정 지도)
+   교문지도 핵심 액션 (지각 / 교복 / 지도(기타) 토글 및 출석)
    ============================================================ */
+
+function isUniformItemLabel(label) {
+  return String(label || "").includes("교복");
+}
+
+function getRecordsForStudentToday(studentId) {
+  return getSortedRecords().filter((r) => String(r.studentId) === String(studentId));
+}
+
+function getStudentGateState(studentId, attOverride = undefined, recsOverride = undefined) {
+  const att = attOverride !== undefined ? attOverride : state.daily.attendance?.[studentId];
+  const recs = recsOverride !== undefined ? recsOverride : getRecordsForStudentToday(studentId);
+
+  const isLate =
+    Boolean(att?.late || att?.status === "late") ||
+    recs.some((r) => r.type === "late" || Boolean(r.includeLate));
+
+  const hasUniform = recs.some(
+    (r) =>
+      r.quickTag === "uniform" ||
+      (Array.isArray(r.items) && r.items.some(isUniformItemLabel))
+  );
+
+  const hasOtherGuidance = recs.some(
+    (r) =>
+      r.quickTag === "other" ||
+      (Array.isArray(r.items) && r.items.some((it) => !isUniformItemLabel(it))) ||
+      Boolean(r.memo && String(r.memo).trim())
+  );
+
+  return { isLate, hasUniform, hasOtherGuidance, recs };
+}
+
+async function syncAttendanceAfterCancel(
+  studentId,
+  { cancelledLate = false, deletedIds = new Set(), clearedLateIds = new Set() } = {}
+) {
+  const att = state.daily.attendance?.[studentId];
+  if (!att) return;
+
+  const remainingRecs = getRecordsForStudentToday(studentId).filter(
+    (r) => !deletedIds.has(r.id)
+  );
+  const stillHasLate = remainingRecs.some(
+    (r) => !clearedLateIds.has(r.id) && (r.type === "late" || Boolean(r.includeLate))
+  );
+  const stillHasAnyGuidance = remainingRecs.length > 0;
+
+  if (cancelledLate && !stillHasLate) {
+    if (stillHasAnyGuidance || att.autoByQuickCheck === false) {
+      await db.setAttendance(state.activeDate, studentId, {
+        ...att,
+        status: "present",
+        late: false
+      });
+    } else {
+      await db.setAttendance(state.activeDate, studentId, null);
+    }
+    return;
+  }
+
+  if (!stillHasAnyGuidance && !stillHasLate && att.autoByQuickCheck) {
+    await db.setAttendance(state.activeDate, studentId, null);
+  }
+}
 
 async function togglePresent(studentId) {
   const stu = state.studentsMap[studentId];
@@ -1503,25 +1568,55 @@ async function togglePresent(studentId) {
       late: false,
       time,
       timestamp: Date.now(),
-      teacher: state.teacherName
+      teacher: state.teacherName,
+      autoByQuickCheck: false
     });
     showToast(`${stu.name} 등교 완료 (${time})`, "success");
   }
 }
 
-async function markLateQuick(studentId) {
+async function toggleLateQuick(studentId) {
   const stu = state.studentsMap[studentId];
   if (!stu) return;
 
+  const { isLate, recs } = getStudentGateState(studentId);
+
+  if (isLate) {
+    const deletedIds = new Set();
+    const clearedLateIds = new Set();
+    for (const r of recs) {
+      const isRecLate = r.type === "late" || Boolean(r.includeLate);
+      if (!isRecLate) continue;
+      const hasItems = Array.isArray(r.items) && r.items.length > 0;
+      const hasMemo = Boolean(r.memo && String(r.memo).trim());
+      if (!hasItems && !hasMemo) {
+        deletedIds.add(r.id);
+        await db.deleteRecord(state.activeDate, r.id);
+      } else {
+        clearedLateIds.add(r.id);
+        await db.updateRecord(state.activeDate, r.id, {
+          includeLate: false,
+          type: "guidance"
+        });
+      }
+    }
+    await syncAttendanceAfterCancel(studentId, { cancelledLate: true, deletedIds, clearedLateIds });
+    showToast(`${stu.name} 지각 체크가 취소되었습니다.`);
+    return;
+  }
+
   const time = getCurrentTimeString();
   const timestamp = Date.now();
+  const existingAtt = state.daily.attendance?.[studentId];
+  const wasManualPresent = Boolean(existingAtt && existingAtt.autoByQuickCheck === false);
 
   await db.setAttendance(state.activeDate, studentId, {
     status: "late",
     late: true,
     time,
     timestamp,
-    teacher: state.teacherName
+    teacher: state.teacherName,
+    autoByQuickCheck: !wasManualPresent
   });
 
   await db.addRecord(state.activeDate, {
@@ -1531,6 +1626,7 @@ async function markLateQuick(studentId) {
     classNum: stu.classNum,
     number: stu.number,
     type: "late",
+    quickTag: "late",
     includeLate: true,
     items: [],
     memo: "",
@@ -1539,7 +1635,107 @@ async function markLateQuick(studentId) {
     teacher: state.teacherName
   });
 
-  showToast(`${stu.name} 지각 처리됨 (${time})`, "error");
+  showToast(`${stu.name} 지각 체크됨 (${time})`, "error");
+}
+
+async function toggleUniformQuick(studentId) {
+  const stu = state.studentsMap[studentId];
+  if (!stu) return;
+
+  const { hasUniform, recs } = getStudentGateState(studentId);
+
+  if (hasUniform) {
+    const deletedIds = new Set();
+    for (const r of recs) {
+      const items = Array.isArray(r.items) ? r.items : [];
+      const hasUniformInRec = r.quickTag === "uniform" || items.some(isUniformItemLabel);
+      if (!hasUniformInRec) continue;
+
+      const remainingItems = items.filter((it) => !isUniformItemLabel(it));
+      const hasMemo = Boolean(r.memo && String(r.memo).trim());
+      if (remainingItems.length === 0 && !r.includeLate && !hasMemo) {
+        deletedIds.add(r.id);
+        await db.deleteRecord(state.activeDate, r.id);
+      } else {
+        await db.updateRecord(state.activeDate, r.id, {
+          items: remainingItems,
+          type: remainingItems.length > 0 || hasMemo ? "guidance" : "late",
+          quickTag: remainingItems.length > 0 || hasMemo ? "other" : "late"
+        });
+      }
+    }
+    await syncAttendanceAfterCancel(studentId, { cancelledLate: false, deletedIds });
+    showToast(`${stu.name} 교복 체크가 취소되었습니다.`);
+    return;
+  }
+
+  const time = getCurrentTimeString();
+  const timestamp = Date.now();
+  const existingAtt = state.daily.attendance?.[studentId];
+
+  if (!existingAtt) {
+    await db.setAttendance(state.activeDate, studentId, {
+      status: "present",
+      late: false,
+      time,
+      timestamp,
+      teacher: state.teacherName,
+      autoByQuickCheck: true
+    });
+  }
+
+  await db.addRecord(state.activeDate, {
+    studentId: stu.id,
+    studentName: stu.name,
+    grade: stu.grade,
+    classNum: stu.classNum,
+    number: stu.number,
+    type: "guidance",
+    quickTag: "uniform",
+    includeLate: false,
+    items: ["교복"],
+    memo: "",
+    time,
+    timestamp,
+    teacher: state.teacherName
+  });
+
+  showToast(`${stu.name} 교복 체크됨 (${time})`, "success");
+}
+
+async function toggleOtherGuidanceQuick(studentId) {
+  const stu = state.studentsMap[studentId];
+  if (!stu) return;
+
+  const { hasOtherGuidance, recs } = getStudentGateState(studentId);
+
+  if (hasOtherGuidance) {
+    const deletedIds = new Set();
+    for (const r of recs) {
+      const items = Array.isArray(r.items) ? r.items : [];
+      const hasNonUniform = items.some((it) => !isUniformItemLabel(it));
+      const hasMemo = Boolean(r.memo && String(r.memo).trim());
+      if (!(r.quickTag === "other" || hasNonUniform || hasMemo)) continue;
+
+      const keptUniformItems = items.filter(isUniformItemLabel);
+      if (keptUniformItems.length === 0 && !r.includeLate) {
+        deletedIds.add(r.id);
+        await db.deleteRecord(state.activeDate, r.id);
+      } else {
+        await db.updateRecord(state.activeDate, r.id, {
+          items: keptUniformItems,
+          memo: "",
+          type: keptUniformItems.length > 0 ? "guidance" : "late",
+          quickTag: keptUniformItems.length > 0 ? "uniform" : "late"
+        });
+      }
+    }
+    await syncAttendanceAfterCancel(studentId, { cancelledLate: false, deletedIds });
+    showToast(`${stu.name} 지도(기타) 체크가 취소되었습니다.`);
+    return;
+  }
+
+  openGuidanceModal(studentId);
 }
 
 function syncModalLateCardUI() {
@@ -1590,13 +1786,15 @@ async function submitGuidanceModal(e) {
   const timestamp = Date.now();
 
   const existingAtt = state.daily.attendance?.[stu.id];
+  const wasManualPresent = Boolean(existingAtt && existingAtt.autoByQuickCheck === false);
   if (includeLate) {
     await db.setAttendance(state.activeDate, stu.id, {
       status: "late",
       late: true,
       time,
       timestamp,
-      teacher: state.teacherName
+      teacher: state.teacherName,
+      autoByQuickCheck: !wasManualPresent
     });
   } else if (!existingAtt) {
     await db.setAttendance(state.activeDate, stu.id, {
@@ -1604,9 +1802,13 @@ async function submitGuidanceModal(e) {
       late: false,
       time,
       timestamp,
-      teacher: state.teacherName
+      teacher: state.teacherName,
+      autoByQuickCheck: true
     });
   }
+
+  const hasNonUniform = selectedItems.some((it) => !isUniformItemLabel(it));
+  const quickTag = hasNonUniform || memo ? "other" : selectedItems.length > 0 ? "uniform" : "late";
 
   await db.addRecord(state.activeDate, {
     studentId: stu.id,
@@ -1614,7 +1816,8 @@ async function submitGuidanceModal(e) {
     grade: stu.grade,
     classNum: stu.classNum,
     number: stu.number,
-    type: selectedItems.length > 0 ? "guidance" : "late",
+    type: selectedItems.length > 0 || memo ? "guidance" : "late",
+    quickTag,
     includeLate,
     items: selectedItems,
     memo,
@@ -1918,8 +2121,10 @@ function bindEvents() {
     const { action, id } = btn.dataset;
     try {
       if (action === "present") await togglePresent(id);
-      else if (action === "late") await markLateQuick(id);
-      else if (action === "guide") openGuidanceModal(id);
+      else if (action === "late") await toggleLateQuick(id);
+      else if (action === "uniform") await toggleUniformQuick(id);
+      else if (action === "guide") await toggleOtherGuidanceQuick(id);
+      else if (action === "guide-modal") openGuidanceModal(id);
     } catch (err) {
       console.error(err);
       showToast("저장 중 오류가 발생했습니다. 네트워크나 Firebase 규칙을 확인해 주세요.", "error");

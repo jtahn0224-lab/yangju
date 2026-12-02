@@ -415,6 +415,25 @@ export class GateDatabase {
     return id;
   }
 
+  async updateRecord(dateStr, recordId, partial) {
+    if (this.mode === "firebase" && this.db && this.fbMod) {
+      await this.fbMod.update(this.fbMod.ref(this.db, `daily/${dateStr}/records/${recordId}`), partial);
+      return;
+    }
+
+    const store = readLocalStore();
+    if (store.daily[dateStr]?.records?.[recordId]) {
+      store.daily[dateStr].records[recordId] = {
+        ...store.daily[dateStr].records[recordId],
+        ...partial
+      };
+      writeLocalStore(store);
+      if (this.currentDate === dateStr) {
+        this._emit("daily", store.daily[dateStr]);
+      }
+    }
+  }
+
   async deleteRecord(dateStr, recordId) {
     if (this.mode === "firebase" && this.db && this.fbMod) {
       await this.fbMod.remove(this.fbMod.ref(this.db, `daily/${dateStr}/records/${recordId}`));
