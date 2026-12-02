@@ -7,7 +7,7 @@
   <title>양주중학교 교문지도</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="./css/style.css?v=20261202-1" />
+  <link rel="stylesheet" href="./css/style.css?v=20261202-2" />
 </head>
 <body>
   <!-- 교사 접속(PIN) 게이트 화면 -->
@@ -391,20 +391,19 @@
               <option value="late">지각만</option>
               <option value="guidance">생활규정 지도만</option>
             </select>
-            <input id="record-search-input" type="search" placeholder="학생 이름, 학번, 교사, 항목 검색..." />
+            <input id="record-search-input" type="search" placeholder="학생 이름, 학번, 항목 검색..." />
           </div>
 
           <div class="table-responsive">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>시각</th>
-                  <th>학번</th>
-                  <th>이름</th>
-                  <th>유형</th>
-                  <th>지도 항목 / 메모</th>
-                  <th>담당 교사</th>
-                  <th>관리</th>
+                  <th class="col-time">시각</th>
+                  <th class="col-id">학번</th>
+                  <th class="col-name">이름</th>
+                  <th class="col-type">유형</th>
+                  <th class="col-detail">지도 항목 / 메모</th>
+                  <th class="col-action">관리</th>
                 </tr>
               </thead>
               <tbody id="records-table-body"></tbody>
@@ -733,6 +732,6 @@
 
   <!-- SheetJS (엑셀 .xlsx/.xls 파싱용, 실패해도 CSV는 내장 파서로 동작) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
-  <script type="module" src="./js/app.js?v=20261202-1"></script>
+  <script type="module" src="./js/app.js?v=20261202-2"></script>
 </body>
 </html>

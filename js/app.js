@@ -1094,7 +1094,7 @@ function renderLiveFeed() {
             </div>
             <div class="feed-tags">${tags.join("")}</div>
             ${rec.memo ? `<p class="feed-memo">메모: ${escapeHtml(rec.memo)}</p>` : ""}
-            <div class="feed-footer">${escapeHtml(rec.time || "")} · ${escapeHtml(rec.teacher || "")} 선생님</div>
+            <div class="feed-footer">${escapeHtml(rec.time || "")}</div>
           </div>
           <button type="button" class="btn-delete-mini" data-delete-record="${escapeHtml(rec.id)}" title="기록 삭제">취소</button>
         </li>
@@ -1283,14 +1283,14 @@ function renderRecordsTab() {
     if (state.recordTypeFilter === "late" && !(r.type === "late" || r.includeLate)) return false;
     if (state.recordTypeFilter === "guidance" && !(Array.isArray(r.items) && r.items.length > 0)) return false;
     if (!q) return true;
-    const hay = [formatStudentId(r), r.studentId, r.studentName, r.teacher, r.memo, ...(r.items || [])]
+    const hay = [formatStudentId(r), r.studentId, r.studentName, r.memo, ...(r.items || [])]
       .join(" ")
       .toLowerCase();
     return hay.includes(q);
   });
 
   if (filteredRecords.length === 0) {
-    el.recordsTableBody.innerHTML = `<tr><td colspan="7" class="empty-state">표시할 기록이 없습니다.</td></tr>`;
+    el.recordsTableBody.innerHTML = `<tr><td colspan="6" class="empty-state">표시할 기록이 없습니다.</td></tr>`;
     return;
   }
 
@@ -1310,13 +1310,12 @@ function renderRecordsTab() {
 
       return `
         <tr>
-          <td style="font-variant-numeric:tabular-nums">${escapeHtml(r.time || "")}</td>
-          <td><strong>${escapeHtml(formatStudentId(r))}</strong></td>
-          <td>${escapeHtml(r.studentName)}</td>
-          <td>${typeBadges.join(" ")}</td>
-          <td>${detailParts.join(" ") || "-"}</td>
-          <td>${escapeHtml(r.teacher || "")}</td>
-          <td><button type="button" class="btn-delete-mini" data-delete-record="${escapeHtml(r.id)}">삭제</button></td>
+          <td class="col-time">${escapeHtml(r.time || "")}</td>
+          <td class="col-id"><strong>${escapeHtml(formatStudentId(r))}</strong></td>
+          <td class="col-name">${escapeHtml(r.studentName)}</td>
+          <td class="col-type"><div class="type-badge-group">${typeBadges.join("")}</div></td>
+          <td class="col-detail">${detailParts.join(" ") || "-"}</td>
+          <td class="col-action"><button type="button" class="btn-delete-mini" data-delete-record="${escapeHtml(r.id)}">삭제</button></td>
         </tr>
       `;
     })
@@ -1433,7 +1432,7 @@ function renderDutyCalendar() {
     cells.push(`
       <button type="button" class="${classes.join(" ")}" data-cal-date="${dateStr}">
         <span class="cal-day-num">
-          <span>${dayNum}</span>
+          <span class="cal-day-digit">${dayNum}</span>
           ${isToday ? '<span class="cal-today-dot">오늘</span>' : ""}
         </span>
         <span class="cal-teachers">${teacherHtml}${moreHtml}</span>
@@ -1568,7 +1567,7 @@ async function togglePresent(studentId) {
       late: false,
       time,
       timestamp: Date.now(),
-      teacher: state.teacherName,
+      teacher: "",
       autoByQuickCheck: false
     });
     showToast(`${stu.name} 등교 완료 (${time})`, "success");
@@ -1615,7 +1614,7 @@ async function toggleLateQuick(studentId) {
     late: true,
     time,
     timestamp,
-    teacher: state.teacherName,
+    teacher: "",
     autoByQuickCheck: !wasManualPresent
   });
 
@@ -1632,7 +1631,7 @@ async function toggleLateQuick(studentId) {
     memo: "",
     time,
     timestamp,
-    teacher: state.teacherName
+    teacher: ""
   });
 
   showToast(`${stu.name} 지각 체크됨 (${time})`, "error");
@@ -1679,7 +1678,7 @@ async function toggleUniformQuick(studentId) {
       late: false,
       time,
       timestamp,
-      teacher: state.teacherName,
+      teacher: "",
       autoByQuickCheck: true
     });
   }
@@ -1697,7 +1696,7 @@ async function toggleUniformQuick(studentId) {
     memo: "",
     time,
     timestamp,
-    teacher: state.teacherName
+    teacher: ""
   });
 
   showToast(`${stu.name} 교복 체크됨 (${time})`, "success");
@@ -1793,7 +1792,7 @@ async function submitGuidanceModal(e) {
       late: true,
       time,
       timestamp,
-      teacher: state.teacherName,
+      teacher: "",
       autoByQuickCheck: !wasManualPresent
     });
   } else if (!existingAtt) {
@@ -1802,7 +1801,7 @@ async function submitGuidanceModal(e) {
       late: false,
       time,
       timestamp,
-      teacher: state.teacherName,
+      teacher: "",
       autoByQuickCheck: true
     });
   }
@@ -1823,7 +1822,7 @@ async function submitGuidanceModal(e) {
     memo,
     time,
     timestamp,
-    teacher: state.teacherName
+    teacher: ""
   });
 
   el.guidanceModal.close();
@@ -2233,7 +2232,7 @@ function bindEvents() {
         late: false,
         time,
         timestamp,
-        teacher: state.teacherName
+        teacher: ""
       };
     }
     await db.bulkSetAttendance(state.activeDate, bulk);
@@ -2351,12 +2350,11 @@ function bindEvents() {
       r.studentName,
       r.type === "late" || r.includeLate ? "지각" : "",
       (r.items || []).join(" / "),
-      r.memo || "",
-      r.teacher || ""
+      r.memo || ""
     ]);
     downloadCsv(
       `교문지도기록_${state.activeDate}.csv`,
-      ["날짜", "시각", "학번", "학년", "반", "번호", "이름", "지각여부", "지도항목", "메모", "담당교사"],
+      ["날짜", "시각", "학번", "학년", "반", "번호", "이름", "지각여부", "지도항목", "메모"],
       rows
     );
     showToast("지도 기록 CSV 파일이 다운로드되었습니다.", "success");
@@ -2379,13 +2377,12 @@ function bindEvents() {
         s.number,
         s.name,
         status,
-        att?.time || "",
-        att?.teacher || ""
+        att?.time || ""
       ];
     });
     downloadCsv(
       `등교출석현황_${state.activeDate}.csv`,
-      ["날짜", "학번", "학년", "반", "번호", "이름", "출석상태", "확인시각", "확인교사"],
+      ["날짜", "학번", "학년", "반", "번호", "이름", "출석상태", "확인시각"],
       rows
     );
     showToast("출석 현황 CSV 파일이 다운로드되었습니다.", "success");

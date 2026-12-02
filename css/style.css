@@ -67,6 +67,8 @@ body {
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 button,
@@ -1113,6 +1115,7 @@ select:focus {
 .student-name {
   font-size: 1rem;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .student-meta {
@@ -1132,6 +1135,7 @@ select:focus {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .pill-present {
@@ -1282,6 +1286,7 @@ select:focus {
   padding: 4px 6px;
   border-radius: 6px;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .btn-delete-mini:hover {
@@ -1361,6 +1366,9 @@ select:focus {
 .att-card-name {
   font-size: 0.98rem;
   font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .att-card-time {
@@ -1439,10 +1447,17 @@ select:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 12px;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 9px 12px;
   background: var(--surface-alt);
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
+}
+
+.mini-stat-row > strong,
+.mini-stat-row > span {
+  white-space: nowrap;
 }
 
 .record-filter-bar {
@@ -1460,6 +1475,7 @@ select:focus {
 
 .table-responsive {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
@@ -1468,12 +1484,12 @@ select:focus {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.85rem;
-  min-width: 620px;
+  min-width: 480px;
 }
 
 .data-table th,
 .data-table td {
-  padding: 10px 12px;
+  padding: 10px 10px;
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: middle;
@@ -1484,6 +1500,40 @@ select:focus {
   font-weight: 700;
   color: var(--text-secondary);
   white-space: nowrap;
+}
+
+.data-table .col-time,
+.data-table .col-id,
+.data-table .col-name,
+.data-table .col-type,
+.data-table .col-action {
+  white-space: nowrap;
+}
+
+.data-table .col-time,
+.data-table .col-id {
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table .col-name {
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+.data-table .col-detail {
+  min-width: 115px;
+  word-break: keep-all;
+}
+
+.data-table .col-action {
+  text-align: center;
+}
+
+.type-badge-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
 }
 
 .data-table tbody tr:last-child td {
@@ -1745,6 +1795,12 @@ select:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 2px;
+}
+
+.cal-day-digit {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cal-cell.is-sun .cal-day-num { color: var(--danger); }
@@ -1757,6 +1813,9 @@ select:focus {
   background: var(--primary);
   color: #ffffff;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.2;
 }
 
 .cal-teachers {
@@ -1817,14 +1876,66 @@ select:focus {
 }
 
 @media (max-width: 560px) {
+  .modal-dialog,
+  .modal-dialog.modal-lg {
+    width: calc(100vw - 14px);
+    max-width: none;
+  }
+
+  .modal-header {
+    padding: 12px 14px;
+  }
+
+  .modal-body {
+    padding: 12px 12px;
+  }
+
+  .modal-footer {
+    padding: 10px 14px;
+  }
+
+  .calendar-nav {
+    gap: 6px;
+  }
+
+  .cal-month-title {
+    font-size: 0.96rem;
+    min-width: 90px;
+  }
+
+  .calendar-weekdays,
+  .calendar-grid {
+    gap: 3px;
+  }
+
   .cal-cell {
-    min-height: 60px;
-    padding: 3px;
+    min-height: 58px;
+    padding: 4px 2px;
+  }
+
+  .cal-day-num {
+    justify-content: center;
+  }
+
+  .cal-today-dot {
+    display: none;
+  }
+
+  .cal-cell.is-today .cal-day-digit {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #ffffff;
+    display: inline-grid;
+    place-items: center;
+    font-size: 0.74rem;
   }
 
   .cal-teacher-chip {
     font-size: 0.64rem;
     padding: 1px 2px;
+    text-align: center;
   }
 
   .duty-today-badge {
@@ -1835,6 +1946,16 @@ select:focus {
   .duty-today-badge strong {
     font-size: 0.94rem;
     white-space: normal;
+  }
+
+  .data-table {
+    font-size: 0.8rem;
+    min-width: 440px;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 8px 7px;
   }
 }
 
@@ -2059,6 +2180,80 @@ select:focus {
 @media (max-width: 520px) {
   .header-top {
     padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .header-title {
+    font-size: 0.98rem;
+  }
+
+  .live-clock {
+    font-size: 0.94rem;
+  }
+
+  .late-badge {
+    font-size: 0.66rem;
+    padding: 2px 6px;
+    white-space: nowrap;
+  }
+
+  .summary-strip {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .date-duty-group {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .date-selector {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .date-selector input[type="date"] {
+    width: 100%;
+    min-width: 0;
+    font-size: 0.82rem;
+    padding: 4px 8px;
+  }
+
+  .duty-trigger-btn {
+    flex-shrink: 0;
+    padding: 0 10px;
+    font-size: 0.8rem;
+  }
+
+  .stat-pills {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .stat-pill {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    text-align: center;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .stat-value {
+    font-size: 0.96rem;
+    line-height: 1.15;
+  }
+
+  .stat-sub {
+    display: none;
   }
 
   .app-main {
@@ -2066,7 +2261,11 @@ select:focus {
   }
 
   .card {
-    padding: 14px;
+    padding: 14px 12px;
+  }
+
+  .card-header h2 {
+    font-size: 0.98rem;
   }
 
   .student-row {
@@ -2077,9 +2276,38 @@ select:focus {
   .quick-actions {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .quick-actions .action-btn {
+    padding: 0 4px;
+    font-size: 0.78rem;
+    white-space: nowrap;
   }
 
   .attendance-grid {
     grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .bar-row {
+    grid-template-columns: 78px 1fr 40px;
+    gap: 8px;
+    font-size: 0.8rem;
+  }
+
+  .custom-day-inline span {
+    white-space: nowrap;
+  }
+
+  .header-btn-group {
+    width: 100%;
+  }
+
+  .header-btn-group .btn {
+    flex: 1;
+    white-space: nowrap;
+    padding: 0 10px;
+    font-size: 0.78rem;
   }
 }
